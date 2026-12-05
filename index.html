@@ -147,7 +147,7 @@ window.SCREENSAVER=true; window.PHOTOS=["s01.jpg", "s02.jpg", "s03.jpg", "s04.jp
 (function(){
   // ---------- bridge (mock when opened in a normal browser) ----------
   var SS=!!window.SCREENSAVER;
-  var A = window.Android || (SS ? {
+  var A = (!SS && window.Android && window.Android.getApps) ? window.Android : (SS ? {
     getApps:function(){return "[]";}, getIcon:function(){return "";}, launch:function(){}, openSettings:function(){}, isFireTV:function(){return false;},
     getPref:function(k){try{return localStorage.getItem(k)||"";}catch(e){return "";}}, setPref:function(k,v){try{localStorage.setItem(k,v);}catch(e){}},
     httpGet:function(u){ if(!/open-meteo/.test(u)) return ""; try{ var x=new XMLHttpRequest(); x.open("GET",u,false); x.send(); return x.status===200?x.responseText:""; }catch(e){ return ""; } }
@@ -432,7 +432,7 @@ window.SCREENSAVER=true; window.PHOTOS=["s01.jpg", "s02.jpg", "s03.jpg", "s04.jp
   for(var s=photos.length-1;s>0;s--){var r=Math.floor(Math.random()*(s+1)),t=photos[s];photos[s]=photos[r];photos[r]=t;}
   function nextPhoto(){
     if(!photos.length) return; idx=(idx+1)%photos.length; var src=photos[idx], img=new Image();
-    img.onload=function(){var back=front===BA?BB:BA, old=front; z+=1; back.style.zIndex=z;
+    img.onload=function(){var back=front===BA?BB:BA, old=front; old.style.zIndex=1; back.style.zIndex=2;
       back.style.backgroundImage='url("'+src+'")'; back.className="bg"; void back.offsetWidth; back.className="bg on";
       setTimeout(function(){old.className="bg";},2200); front=back;};
     img.src=src;
@@ -565,7 +565,8 @@ window.SCREENSAVER=true; window.PHOTOS=["s01.jpg", "s02.jpg", "s03.jpg", "s04.jp
     setInterval(function(){di=(di+1)%dr.length;document.getElementById("stage").style.transform="translate("+dr[di][0]+"px,"+dr[di][1]+"px)";},120000);
   } else { loadApps(); renderDock(); }
   var skew=0; try{var q=/[?&]at=([^&]+)/.exec(location.search); if(q) skew=new Date(decodeURIComponent(q[1])).getTime()-Date.now();}catch(e){}
-  function loop(){var now=new Date(Date.now()+skew); tickClocks(now); renderSide(now); renderSchool(now); if(!SS) updateLunch(parts(CITIES[0].tz,now)); updateWx();}
+  function safe(f){try{f();}catch(e){try{console.log('widget error: '+e);}catch(_){}}}
+  function loop(){var now=new Date(Date.now()+skew); safe(function(){tickClocks(now);}); safe(function(){renderSide(now);}); safe(function(){renderSchool(now);}); if(!SS) safe(function(){updateLunch(parts(CITIES[0].tz,now));}); safe(updateWx);}
   setTimeout(function(){var h=document.getElementById('hint'); if(h) h.style.opacity=0;},10000);
   loop(); setTimeout(function(){loop(); setInterval(loop,1000);},1000-(Date.now()%1000));
   if(/[?&]drawer/.test(location.search)) openDrawer();
